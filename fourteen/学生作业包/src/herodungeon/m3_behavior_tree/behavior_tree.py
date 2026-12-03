@@ -90,11 +90,12 @@ class Sequence:
     children: list[BehaviorNode] = field(default_factory=list)
 
     def tick(self, ctx: TickContext) -> BehaviorStatus:
-        # TODO: emit enter，kind=sequence
-        # TODO: 从左到右 tick 每个孩子
-        # TODO: 任一孩子不是 SUCCESS，立刻用 _emit 记录 sequence 并把该状态向上返回
-        # TODO: 全部成功则返回 SUCCESS，并用 _emit 记录 sequence
-        raise NotImplementedError("implement Sequence.tick")
+        ctx.recorder.emit("enter", SOURCE, node=self.name, kind="sequence")
+        for child in self.children:
+            status = child.tick(ctx)
+            if status is not BehaviorStatus.SUCCESS:
+                return _emit(ctx, self, status, "sequence")
+        return _emit(ctx, self, BehaviorStatus.SUCCESS, "sequence")
 
 
 @dataclass(slots=True)
@@ -105,8 +106,9 @@ class Selector:
     children: list[BehaviorNode] = field(default_factory=list)
 
     def tick(self, ctx: TickContext) -> BehaviorStatus:
-        # TODO: emit enter，kind=selector
-        # TODO: 从左到右 tick 每个孩子
-        # TODO: 任一孩子不是 FAILURE，立刻用 _emit 记录 selector 并把该状态向上返回
-        # TODO: 全部失败则返回 FAILURE，并用 _emit 记录 selector
-        raise NotImplementedError("implement Selector.tick")
+        ctx.recorder.emit("enter", SOURCE, node=self.name, kind="selector")
+        for child in self.children:
+            status = child.tick(ctx)
+            if status is not BehaviorStatus.FAILURE:
+                return _emit(ctx, self, status, "selector")
+        return _emit(ctx, self, BehaviorStatus.FAILURE, "selector")
